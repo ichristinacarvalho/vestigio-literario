@@ -27,6 +27,7 @@ async function carregarResenha() {
 
         if (documento.exists()) {
             const livro = documento.data();
+            document.title = `${livro.titulo} - Vestígio`; //altera o nome do livro na aba de pesquisa
 
             // Construir o cabeçalho (Capa e Infos)
             divCabecalho.innerHTML = `
