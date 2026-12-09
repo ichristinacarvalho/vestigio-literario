@@ -1,6 +1,6 @@
 //Importações
 import { db } from "./firebase-config.js";
-import { doc, getDoc, collection, query, where, getDocs, addDoc } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+import { doc, getDoc, collection, query, where, getDocs, addDoc, serverTimestamp, orderBy } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
 console.log("Status do Banco de Dados:", db);
 
@@ -69,7 +69,7 @@ async function carregarComentarios() {
 
     try {
         const refComentarios = collection(db, "comentarios");
-        const pesquisa = query(refComentarios, where("id_livro", "==", idLivro));
+        const pesquisa = query(refComentarios, where("id_livro", "==", idLivro), orderBy("criado_em", "desc"));
         let resultado = await getDocs(pesquisa);
 
         if (resultado.empty) {
@@ -80,17 +80,27 @@ async function carregarComentarios() {
             resultado.forEach((doc) => {
                 const comentario = doc.data();
 
-                divComentarios.innerHTML += `
-                    <div class="comentario-caixa mb-4 p-3 border-bottom">
-                    <h5 class="mb-1 nome-leitor">
-                    ${comentario.nome_leitor}
-                    <span class="data-leitor ms-2">${comentario.data}</span>
-                    </h5>
-                        <p class="text-muted mt-2" style="font-family: var(--fonte-padrao);">
-                            ${comentario.texto}
-                        </p>
-                    </div>
-                `;
+                // Troca da escolha de como montar os comentários para blindar contra XSS
+                let caixa = document.createElement("div");
+                caixa.className = "comentario-caixa mb-4 p-3 border-bottom";
+
+                let nome = document.createElement("h5");
+                nome.className = "mb-1 nome-leitor";
+                nome.textContent = comentario.nome_leitor;
+
+                let data = document.createElement("span");
+                data.className = "data-leitor ms-2";
+                data.textContent = comentario.data;
+
+                let texto = document.createElement("p");
+                texto.className = "text-muted mt-2";
+                texto.style.fontFamily = "var(--fonte-padrao)";
+                texto.textContent = comentario.texto;
+
+                nome.appendChild(data);
+                caixa.appendChild(nome);
+                caixa.appendChild(texto);
+                divComentarios.appendChild(caixa);
             });
         }
     } catch (erro) {
@@ -108,7 +118,7 @@ const formComentarios = document.getElementById("form-comentario");
 if (formComentarios) {
 
     formComentarios.addEventListener("submit", async (evento) => {
-        evento.preventDefault(); 
+        evento.preventDefault();
 
         //Capturar os valores digitados 
         const nomeValor = document.getElementById("nome").value;
@@ -117,18 +127,19 @@ if (formComentarios) {
         try {
             //Mapear a coleção no Firebase
             const colecaoComentarios = collection(db, "comentarios");
-            
+
             //Enviar o documento para a coleção 'comentarios'
             await addDoc(colecaoComentarios, {
                 nome_leitor: nomeValor,
                 texto: textoValor,
                 data: new Date().toLocaleDateString('pt-BR'),
-                id_livro: idLivro 
+                id_livro: idLivro,
+                criado_em: serverTimestamp()
             });
 
             //Limpeza e Feedback
             formComentarios.reset();
-            
+
             // Atualizar a lista de comentários
             carregarComentarios();
 
@@ -139,7 +150,7 @@ if (formComentarios) {
             msgSucesso.style.fontFamily = "var(--fonte-padrao)";
             msgSucesso.style.fontStyle = "italic";
             msgSucesso.style.marginTop = "15px";
-            
+
             formComentarios.appendChild(msgSucesso);
 
             // Apaga a mensagem de sucesso após 5 segundos
@@ -149,18 +160,56 @@ if (formComentarios) {
 
         } catch (erro) {
             console.error("Erro ao salvar comentário:", erro);
-            
+
             const msgErro = document.createElement("p");
             msgErro.innerHTML = "Ocorreu um erro ao enviar o comentário. Tente novamente.";
             msgErro.style.color = "var(--cor-tinta)";
             msgErro.style.fontFamily = "var(--fonte-padrao)";
             msgErro.style.marginTop = "15px";
-            
+
             formComentarios.appendChild(msgErro);
-            
+
             setTimeout(() => {
                 msgErro.remove();
             }, 5000);
         }
     });
+}
+
+// Botão de compartilhar resenha
+let compartilhar = document.getElementById("btn-compartilhar");
+if (compartilhar) {
+    let textoOriginal = compartilhar.textContent;
+
+    compartilhar.addEventListener("click", async () => {
+
+        let url = window.location.href;
+        let titulo = document.title;
+        if (navigator.share) {
+
+            try {
+                await navigator.share({
+                    title: titulo,
+                    text: "Espalhe o vestígio ➤",
+                    url: url
+                });
+
+            } catch (erro) {
+                console.error("Não foi possível compartilhar a resenha!")
+            }
+        } else {
+            try {
+                await navigator.clipboard.writeText(url);
+                compartilhar.textContent = "Link copiado!";
+
+                // Mensagem 
+                setTimeout(() => {
+                    compartilhar.textContent = textoOriginal;
+                }, 3000);
+
+            } catch (erro) {
+                console.error("Não foi possível copiar o link!");
+            }
+        }
+    })
 }

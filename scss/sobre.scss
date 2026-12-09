@@ -85,15 +85,20 @@
 
         .assinatura-nome {
             font-family: $fonte-anotacao;
-            font-size: 3.8rem;
+            font-size: clamp(2.3rem, 8vw, 3.8rem);
             color: $cor-vinho;
             opacity: 0.9;
-            line-height: 0.8;
+            line-height: 1.1;
             margin: 0;
             margin-left: 10px;
-            margin-top: 5px;
+            margin-top: 20px;
             transform: rotate(-7deg);
             transform-origin: left center;
+
+            @media (max-width: 768px) {
+                transform-origin: center;
+                margin-left: 0;
+            }
         }
     }
 }
