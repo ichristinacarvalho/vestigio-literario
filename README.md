@@ -18,6 +18,19 @@ Bem-vindo ao repositório oficial do **Vestígio Literário**, uma plataforma di
 * **Aviso de novas resenhas:** um fluxo no n8n envia um e-mail aos inscritos quando uma resenha nova é publicada.
 ---
 
+## 🗺️ Próxima versão (2.0)
+
+Novidades planejadas para melhorar a experiência de leitura:
+
+- [ ] Campo de pesquisa
+- [ ] Marcador no parágrafo em que a leitura parou
+- [ ] Ajuste do tamanho da letra
+- [ ] Escolha da fonte
+- [ ] Notas de rodapé
+- [ ] Modo escuro
+
+---
+
 ## 🛠️ Tecnologias Utilizadas
 
 Este projeto foi construído utilizando as seguintes tecnologias e ferramentas:
